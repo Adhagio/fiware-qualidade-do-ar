@@ -1,0 +1,25 @@
+{
+  "id": "urn:ngsi-ld:Subscription:historical-unified",
+  "type": "Subscription",
+  "description": "Envia series temporais para o QuantumLeap (tenant openiot)",
+  "entities": [
+    { "type": "AirQualityObserved" },
+    { "type": "WeatherObserved" },
+    { "type": "Alert" }
+  ],
+  "notification": {
+    "endpoint": {
+      "uri": "http://quantumleap:8668/v2/notify",
+      "accept": "application/json",
+      "receiverInfo": [
+        { "key": "fiware-service", "value": "openiot" },
+        { "key": "fiware-servicepath", "value": "/" }
+      ]
+    },
+    "format": "normalized"
+  },
+  "isActive": true,
+  "@context": [
+    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
+  ]
+}

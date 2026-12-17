@@ -1,0 +1,15 @@
+﻿{
+  "id": "urn:ngsi-ld:PointOfInterest:Natal:Centro",
+  "type": "PointOfInterest",
+  "name": { "type": "Property", "value": "Estação Centro" },
+  "description": { "type": "Property", "value": "Estação de monitoramento de qualidade do ar" },
+  "category": { "type": "Property", "value": ["AirQualityStation"] },
+  "location": {
+    "type": "GeoProperty",
+    "value": { "type": "Point", "coordinates": [-35.209, -5.795] }
+  },
+  "@context": [
+    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld",
+    "https://raw.githubusercontent.com/smart-data-models/dataModel.PointOfInterest/master/context.jsonld"
+  ]
+}

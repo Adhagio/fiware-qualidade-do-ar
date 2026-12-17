@@ -1,0 +1,19 @@
+﻿{
+  "id": "urn:ngsi-ld:AirQualityObserved:Natal:Station001",
+  "type": "AirQualityObserved",
+  "dateObserved": {
+    "type": "Property",
+    "value": { "@type": "DateTime", "@value": "2026-10-05T14:00:00Z" }
+  },
+  "NO2": { "type": "Property", "value": 22, "unitCode": "GP" },
+  "PM2.5": { "type": "Property", "value": 12.5, "unitCode": "GQ" },
+  "temperature": { "type": "Property", "value": 28 },
+  "relativeHumidity": { "type": "Property", "value": 65 },
+  "location": {
+    "type": "GeoProperty",
+    "value": { "type": "Point", "coordinates": [-35.209, -5.795] }
+  },
+  "@context": [
+    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
+  ]
+}

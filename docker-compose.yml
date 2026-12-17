@@ -1,0 +1,189 @@
+services:
+
+  mongo:
+    image: mongo:4.4
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - fiware
+
+  # ────────────────────────────────────────────────────────────
+  # ORION-LD: acesso agora SÓ interno (rede fiware).
+  # Quem atende na porta 1026 do host é o auth-gateway.
+  # ────────────────────────────────────────────────────────────
+  orion-ld:
+    image: fiware/orion-ld:latest
+    container_name: orion-ld
+    depends_on:
+      - mongo
+    expose:
+      - "1026"
+    command: -dbhost mongo -logLevel DEBUG
+    networks:
+      - fiware
+
+  # ────────────────────────────────────────────────────────────
+  # AUTH GATEWAY (JWT): porta 1026 do host -> 8000 do container.
+  # Sem token => 401. Com token Bearer válido => repassa.
+  #   - rotas /ngsi-ld/... -> Orion-LD
+  #   - rotas /ai/...      -> ai-service
+  # Rotas públicas: /health e /auth/token.
+  # ────────────────────────────────────────────────────────────
+  auth-gateway:
+    build: ./auth-gateway
+    container_name: auth-gateway
+    depends_on:
+      - orion-ld
+      - ai-service
+    ports:
+      - "1026:8000"
+    environment:
+      - ORION_URL=http://orion-ld:1026
+      - AI_URL=http://ai-service:8001
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-change-me}
+      - AUTH_USER=${AUTH_USER:-demo}
+      - AUTH_PASS=${AUTH_PASS:-demo}
+      - TOKEN_EXPIRE_MINUTES=${TOKEN_EXPIRE_MINUTES:-120}
+    networks:
+      - fiware
+
+  # ────────────────────────────────────────────────────────────
+  # AI SERVICE: FastAPI que consulta o CrateDB e chama a LLM.
+  # Acesso SÓ interno (via auth-gateway em /ai/...).
+  # Configure LLM_API_KEY no .env para usar Groq/OpenAI.
+  # Sem chave => cai no fallback determinístico.
+  # ────────────────────────────────────────────────────────────
+  ai-service:
+    build: ./ai-service
+    container_name: ai-service
+    depends_on:
+      - crate
+    expose:
+      - "8001"
+    environment:
+      - CRATE_URL=http://crate:4200
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      - LLM_MODEL=${LLM_MODEL:-openai/gpt-oss-120b}
+    networks:
+      - fiware
+
+  # ────────────────────────────────────────────────────────────
+  # SIMULADOR: envia leituras continuamente para 3 estações
+  # (Centro, Ponta Negra, Alecrim) via gateway autenticado.
+  # INTERVAL=5s entre rodadas; ITERATIONS=0 => infinito.
+  # ────────────────────────────────────────────────────────────
+  simulator:
+    build: ./simulator
+    container_name: simulator
+    depends_on:
+      - auth-gateway
+    environment:
+      - GATEWAY_URL=http://auth-gateway:8000
+      - AUTH_USER=${AUTH_USER:-demo}
+      - AUTH_PASS=${AUTH_PASS:-demo}
+      - INTERVAL=${INTERVAL:-5}
+      - ITERATIONS=${ITERATIONS:-0}
+    networks:
+      - fiware
+
+  # ────────────────────────────────────────────────────────────
+  # DASHBOARD: nginx servindo a pasta ./dashboard (HTML+Leaflet).
+  # Acesse em http://localhost:8080
+  # ────────────────────────────────────────────────────────────
+  dashboard:
+    image: nginx:alpine
+    container_name: dashboard
+    depends_on:
+      - auth-gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+    networks:
+      - fiware
+
+  crate:
+    image: crate:5.10
+    container_name: cratedb
+    ports:
+      - "4200:4200"
+      - "5432:5432"
+    command: ["crate", "-Cdiscovery.type=single-node", "-Cauth.host_based.enabled=false"]
+    volumes:
+      - crate-data:/data
+    networks:
+      - fiware
+
+  quantumleap:
+    image: orchestracities/quantumleap:latest
+    container_name: quantumleap
+    depends_on:
+      - crate
+      - orion-ld
+    ports:
+      - "8668:8668"
+    environment:
+      - CRATE_HOST=crate
+      - CRATE_PORT=4200
+    networks:
+      - fiware
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    depends_on:
+      - crate
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - fiware
+
+  mongo-iota:
+    image: mongo:4.4
+    container_name: mongo-iota
+    volumes:
+      - mongo-iota-data:/data/db
+    networks:
+      - fiware
+
+  iot-agent:
+    image: fiware/iotagent-json:latest
+    container_name: iot-agent
+    depends_on:
+      - mongo-iota
+      - orion-ld
+    ports:
+      - "4041:4041"
+      - "7896:7896"
+    environment:
+      - IOTA_CB_HOST=orion-ld
+      - IOTA_CB_PORT=1026
+      - IOTA_NORTH_PORT=4041
+      - IOTA_REGISTRY_TYPE=mongodb
+      - IOTA_MONGO_HOST=mongo-iota
+      - IOTA_MONGO_PORT=27017
+      - IOTA_MONGO_DB=iotagentjson
+      - IOTA_PROVIDER_URL=http://iot-agent:4041
+      - IOTA_DEFAULT_RESOURCE=/iot/json
+      - IOTA_DEFAULT_EXPRESSION_LANGUAGE=jexl
+    networks:
+      - fiware
+
+volumes:
+  mongo-data:
+  crate-data:
+  grafana-data:
+  mongo-iota-data:
+
+networks:
+  fiware:
+    driver: bridge

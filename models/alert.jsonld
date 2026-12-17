@@ -1,0 +1,30 @@
+﻿{
+  "id": "urn:ngsi-ld:Alert:Natal:Centro",
+  "type": "Alert",
+  "category": { "type": "Property", "value": ["airQuality"] },
+  "severity": { "type": "Property", "value": "moderado" },
+  "description": {
+    "type": "Property",
+    "value": "PM25 acima do limite de referência OMS 24h na estação Centro"
+  },
+  "dateIssued": {
+    "type": "Property",
+    "value": { "@type": "DateTime", "@value": "2026-12-17T14:05:00Z" }
+  },
+  "location": {
+    "type": "GeoProperty",
+    "value": { "type": "Point", "coordinates": [-35.209, -5.795] }
+  },
+  "refPointOfInterest": {
+    "type": "Relationship",
+    "object": "urn:ngsi-ld:PointOfInterest:Natal:Centro"
+  },
+  "refObserved": {
+    "type": "Relationship",
+    "object": "urn:ngsi-ld:AirQualityObserved:Natal:Centro"
+  },
+  "@context": [
+    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld",
+    "https://raw.githubusercontent.com/smart-data-models/dataModel.Alert/master/context.jsonld"
+  ]
+}
